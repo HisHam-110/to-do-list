@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Movie Todo Form</title>
+  <style>
+    body{font-family: Arial, sans-serif;direction:rtl;padding:20px;background:#f7f7fb}
+    .card{background:#fff;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.06);padding:18px;max-width:800px;margin:0 auto}
+    h1{margin-top:0;text-align:center}
+    label{display:block;margin-top:10px;font-weight:600}
+    input[type="text"], select{width:100%;padding:8px;border:1px solid #ddd;border-radius:6px}
+    .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+    button{padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    .btn-primary{background:#2563eb;color:#fff}
+    .btn-ghost{background:#eee}
+    ul{padding-left:18px;margin:6px 0}
+    .chip{display:inline-block;padding:6px 10px;border-radius:999px;background:#eef2ff;margin:4px 6px}
+    .small{font-size:13px;color:#555}
+    .danger{color:#b91c1c}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>إضافة فيلم جديد</h1>
+
+    <form id="movieForm" action="save.php" method="post">
+      <label>اسم الفيلم</label>
+      <input id="movieTitle" type="text" name="title" placeholder="اكتب اسم الفيلم..." />
+
+      <label>أضف اسم ممثل</label>
+      <div class="row">
+        <input id="actorInput" type="text" placeholder="اسم الممثل" />
+        <button id="addActorBtn" class="btn-ghost">أضف ممثل</button>
+      </div>
+      <div id="actorsList" class="small"></div>
+
+      <div id="actorsHidden"></div>
+
+      <label>اختر نوع الفيلم (Genre)</label>
+      <div class="row">
+        <select id="genreSelect">
+          <option value="">-- اختر النوع --</option>
+          <option>أكشن</option>
+          <option>دراما</option>
+          <option>كوميدي</option>
+          <option>رعب</option>
+          <option>خيال علمي</option>
+          <option>رومانسي</option>
+          <option>مغامرة</option>
+          <option>أنيميشن</option>
+        </select>
+        <button id="addGenreBtn" class="btn-ghost">أضف نوع</button>
+      </div>
+      <div id="genresList" class="small"></div>
+
+      <div id="genresHidden"></div>
+
+      <div style="margin-top:12px">
+        <button id="clearBtn" type="button" class="btn-ghost">مسح الحقول</button>
+        <button id="submitBtn" class="btn-primary" type="submit">إرسال</button>
+      </div>
+      <div id="error" class="danger small" style="margin-top:8px"></div>
+    </form>
+  </div>
+
+  <script>
+    const state = { actors: [], genres: [] };
+
+    const actorInput = document.getElementById('actorInput');
+    const addActorBtn = document.getElementById('addActorBtn');
+    const actorsList = document.getElementById('actorsList');
+    const actorsHidden = document.getElementById('actorsHidden');
+
+    const genreSelect = document.getElementById('genreSelect');
+    const addGenreBtn = document.getElementById('addGenreBtn');
+    const genresList = document.getElementById('genresList');
+    const genresHidden = document.getElementById('genresHidden');
+
+    const movieTitle = document.getElementById('movieTitle');
+    const clearBtn = document.getElementById('clearBtn');
+    const errorDiv = document.getElementById('error');
+    const form = document.getElementById('movieForm');
+
+    function renderActors() {
+      actorsList.innerHTML = '';
+      actorsHidden.innerHTML = '';
+
+      if (!state.actors.length) { 
+        actorsList.textContent = 'لا يوجد ممثلين مضافين بعد'; 
+        return; 
+      }
+
+      state.actors.forEach((a,i) => {
+        const span = document.createElement('span');
+        span.className='chip';
+        span.textContent = a;
+
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'actors[]';
+        hidden.value = a;
+        actorsHidden.appendChild(hidden);
+
+
+        const rm = document.createElement('button');
+        rm.style.marginLeft='6px';
+        rm.textContent='x';
+        rm.title='حذف';
+        rm.onclick = (e) => { 
+          e.preventDefault();
+          state.actors.splice(i,1); 
+          renderActors(); 
+        };
+
+        actorsList.appendChild(span);
+        actorsList.appendChild(rm);
+      });
+    }
+
+    function renderGenres() {
+      genresList.innerHTML = '';
+      genresHidden.innerHTML = '';
+
+      if (!state.genres.length) { 
+        genresList.textContent = 'لا يوجد أنواع مضافة بعد'; 
+        return; 
+      }
+
+      state.genres.forEach((g,i) => {
+        const span = document.createElement('span');
+        span.className='chip';
+        span.textContent = g;
+
+     
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'genres[]';
+        hidden.value = g;
+        genresHidden.appendChild(hidden);
+
+
+        const rm = document.createElement('button');
+        rm.style.marginLeft='6px';
+        rm.textContent='x';
+        rm.title='حذف';
+        rm.onclick = (e) => { 
+          e.preventDefault();
+          state.genres.splice(i,1); 
+          renderGenres(); 
+        };
+
+        genresList.appendChild(span);
+        genresList.appendChild(rm);
+      });
+    }
+
+    addActorBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const v = actorInput.value.trim();
+      if (!v) return showError('اكتب اسم الممثل قبل الإضافة');
+      if (state.actors.includes(v)) return showError('الممثل مضاف بالفعل');
+      state.actors.push(v);
+      actorInput.value='';
+      renderActors();
+      clearError();
+    });
+
+    addGenreBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const v = genreSelect.value.trim();
+      if (!v) return showError('اختر نوع الفيلم قبل الإضافة');
+      if (state.genres.includes(v)) return showError('النوع مضاف بالفعل');
+      state.genres.push(v);
+      genreSelect.value='';
+      renderGenres();
+      clearError();
+    });
+
+
+    clearBtn.addEventListener('click', () => {
+      movieTitle.value = '';
+      actorInput.value = '';
+      genreSelect.value = '';
+      state.actors = [];
+      state.genres = [];
+      renderActors();
+      renderGenres();
+      clearError();
+    });
+
+
+    form.addEventListener('submit', (e) => {
+      if (!movieTitle.value.trim()) {
+        e.preventDefault();
+        return showError('اسم الفيلم مطلوب');
+      }
+      if (!state.actors.length) {
+        e.preventDefault();
+        return showError('أضف ممثل واحد على الأقل');
+      }
+      if (!state.genres.length) {
+        e.preventDefault();
+        return showError('أضف نوع واحد على الأقل');
+      }
+    });
+
+    function showError(msg) {
+      errorDiv.textContent = msg;
+    }
+    function clearError() { errorDiv.textContent = ''; }
+
+    renderActors();
+    renderGenres();
+  </script>
+</body>
+</html>
